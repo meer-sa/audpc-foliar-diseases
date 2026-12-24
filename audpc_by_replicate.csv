@@ -1,0 +1,13 @@
+code,treatment,replicate,audpc,saudpc
+F1,Fungicide A,1,486.22,17.365
+F1,Fungicide A,2,526.715,18.811
+F1,Fungicide A,3,588.245,21.009
+F2,Fungicide B,1,337.925,12.069
+F2,Fungicide B,2,407.785,14.564
+F2,Fungicide B,3,403.2,14.4
+F3,Fungicide C,1,276.185,9.864
+F3,Fungicide C,2,297.85,10.638
+F3,Fungicide C,3,364.0,13.0
+K0,Untreated control,1,894.04,31.93
+K0,Untreated control,2,945.28,33.76
+K0,Untreated control,3,976.71,34.882
