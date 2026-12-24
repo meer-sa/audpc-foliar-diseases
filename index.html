@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AUDPC Calculator | Foliar Diseases</title>
+<style>
+:root{--green:#236b45;--light:#eef6f0;--ink:#203129;--muted:#617267;--line:#d9e4dc}
+*{box-sizing:border-box}body{margin:0;background:#f5f8f5;color:var(--ink);font:15px/1.5 system-ui,-apple-system,Segoe UI,Arial,sans-serif}
+main{max-width:1100px;margin:28px auto;padding:0 16px}.hero{background:var(--green);color:white;padding:24px;border-radius:16px}
+h1{margin:0 0 6px;font-size:clamp(24px,4vw,34px)}h2{font-size:20px;margin:0 0 12px}.sub{opacity:.9}
+.card{background:white;border:1px solid var(--line);border-radius:14px;padding:18px;margin-top:16px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px}
+label{display:block;font-weight:650;margin-bottom:5px}input,select,textarea{width:100%;padding:10px;border:1px solid #bdcec1;border-radius:8px;font:inherit;background:white;color:var(--ink)}
+small,.muted{color:var(--muted)}button{border:0;border-radius:9px;padding:10px 15px;font-weight:700;cursor:pointer;background:var(--green);color:white;margin:8px 6px 0 0}
+button.secondary{background:#e7efe9;color:var(--green)}table{width:100%;border-collapse:collapse;margin-top:10px;font-size:14px}th,td{padding:9px 8px;border-bottom:1px solid var(--line);text-align:right}th:first-child,td:first-child{text-align:left}th{background:var(--light);color:#244d35}
+.tablewrap{overflow-x:auto}.results{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px;margin-top:12px}.metric{background:var(--light);padding:14px;border-radius:10px}.metric b{display:block;font-size:22px;color:var(--green)}
+.note{background:#fff8e7;border-left:4px solid #d49a25;padding:12px;border-radius:6px;margin-top:12px}
+.formula{font-family:Georgia,serif;background:#f4f7f4;padding:12px;border-radius:8px;overflow:auto}
+footer{margin:22px 0;color:var(--muted);font-size:13px}
+#dataTable input{min-width:0;font-size:16px}
+@media (max-width:600px){
+main{padding:0 8px;margin:12px auto}.card{padding:14px 10px}
+#dataTable{table-layout:fixed}#dataTable th,#dataTable td{padding:8px 3px;text-align:center}
+#dataTable th:first-child,#dataTable td:first-child{width:28px;text-align:center}
+#dataTable th:first-child{font-size:0}#dataTable th:first-child::after{content:"No.";font-size:13px}
+#dataTable th:last-child,#dataTable td:last-child{width:48px}#dataTable th:last-child{font-size:0}
+#dataTable input{padding:10px 4px;text-align:center}
+#dataTable td button{width:40px;height:40px;padding:0;margin:0;font-size:0}#dataTable td button::after{content:"×";font-size:22px}
+#intervalTable{font-size:13px}#intervalTable th,#intervalTable td{padding:8px 3px}
+}
+</style>
+</head>
+<body><main>
+<section class="hero">
+<h1>AUDPC Calculator</h1>
+<div class="sub">Foliar disease monitoring project · Multiple crops and diseases</div>
+</section>
+<section class="card">
+<h2>1. Enter assessment data</h2>
+<p class="muted">Enter the assessment time (days since the first assessment) and mean disease severity (%) for one plot/replicate. At least two assessments are required.</p>
+<div class="grid">
+<div><label for="crop">Crop</label><input id="crop" list="crops" placeholder="e.g. Maize"><datalist id="crops"><option value="Maize"><option value="Rice"><option value="Soybean"><option value="Groundnut"><option value="Tomato"><option value="Potato"><option value="Chili pepper"></datalist></div>
+<div><label for="disease">Foliar disease</label><input id="disease" list="diseases" placeholder="e.g. Leaf blight (NLB)"><datalist id="diseases"><option value="Northern leaf blight (NLB)"><option value="Southern leaf blight (SLB)"><option value="Leaf rust"><option value="Leaf blast"><option value="Late blight"><option value="Leaf spot"><option value="Powdery mildew"></datalist></div>
+<div><label for="treatment">Treatment / plot name</label><input id="treatment" value="Control - Replicate 1"></div>
+<div><label for="unit">Severity unit</label><select id="unit"><option value="percent">Percent (%)</option><option value="proportion">Proportion (0–1)</option></select></div>
+</div>
+<div class="tablewrap"><table id="dataTable"><thead><tr><th>Assessment</th><th>Day (t)</th><th>Severity (y)</th><th>Action</th></tr></thead><tbody></tbody></table></div>
+<button type="button" onclick="addRow()">+ Add row</button>
+<button type="button" class="secondary" onclick="loadExample()">Load example</button>
+<button type="button" class="secondary" onclick="clearRows()">Clear</button>
+<button type="button" onclick="calculate()">Calculate AUDPC</button>
+<div id="message" class="note" style="display:none"></div>
+</section>
+<section class="card" id="resultCard" style="display:none">
+<h2>2. Results</h2>
+<div class="results">
+<div class="metric"><small>AUDPC</small><b id="audpc">-</b><small>% × days</small></div>
+<div class="metric"><small>Standardized AUDPC</small><b id="saudpc">-</b><small>mean severity (%)</small></div>
+<div class="metric"><small>Assessment period</small><b id="duration">-</b><small>days</small></div>
+</div>
+<h3 style="margin:16px 0 0;font-size:16px">Severity curve (%)</h3>
+<svg id="chart" viewBox="0 0 640 300" role="img" aria-label="Disease progress curve; the shaded area is the AUDPC" style="width:100%;height:auto;margin-top:14px"></svg>
+<div class="tablewrap"><table id="intervalTable"><thead><tr><th>Interval</th><th>tᵢ → tᵢ₊₁</th><th>yᵢ → yᵢ₊₁</th><th>Trapezoid area</th></tr></thead><tbody></tbody></table></div>
+<p id="interpretation"></p>
+<button type="button" class="secondary" onclick="downloadCSV()">Download CSV summary</button>
+</section>
+<section class="card" id="compareCard" style="display:none">
+<h2>AUDPC comparison (%-days)</h2>
+<p class="muted">Each result is added here automatically. Change the treatment name and calculate again to compare. Reusing a name updates its value.</p>
+<div id="bars"></div>
+<div id="compareWarn" class="note" style="display:none">Caution: this list mixes different crops, diseases, or assessment periods, so the values are not directly comparable.</div>
+<button type="button" class="secondary" onclick="saved.clear();drawBars()">Clear comparison</button>
+</section>
+<section class="card">
+<h2>3. Formulas</h2>
+<p><b>Severity per plant</b> (used in this dataset):</p>
+<div class="formula">Severity (%) = (symptomatic leaf area / assessed leaf area) × 100</div>
+<p><b>Plot mean severity</b> (the value entered in the calculator):</p>
+<div class="formula">y = sum of severity of all sampled plants / number of sampled plants</div>
+<p><b>When rated by score</b> (disease severity index):</p>
+<div class="formula">DSI (%) = Σ (n × v) / (N × Z) × 100</div>
+<p><b>n</b> = number of plants in a score class, <b>v</b> = score value, <b>N</b> = total plants assessed, <b>Z</b> = highest score on the scale. DSI is not the same as percent leaf area; do not mix the two methods in one analysis.</p>
+<p><b>AUDPC</b>:</p>
+<div class="formula">AUDPC = Σ [ ((yᵢ + yᵢ₊₁) / 2) × (tᵢ₊₁ − tᵢ) ]</div>
+<p><b>yᵢ</b> = disease severity (%) at the i-th assessment; <b>tᵢ</b> = assessment time (days). Each interval is calculated as a trapezoid under the disease progress curve, and all intervals are summed.</p>
+<div class="formula">sAUDPC = AUDPC / (tₙ − t₁)</div>
+<p>sAUDPC is AUDPC divided by the assessment period. With severity in percent, it reads as the time-averaged severity (%) over that period.</p>
+<div class="note"><b>Important:</b> this calculator takes mean severity (%) for one plot/replicate. In replicated trials, calculate AUDPC for each replicate separately, then summarise across replicates. Do not pool all plants from all treatments into one AUDPC value.</div>
+</section>
+<footer>Foliar disease AUDPC project · Compare values only for the same crop, disease, method, and period. Not a spray decision threshold or a product recommendation.</footer>
+</main>
+<script>
+let lastResult=null;
+function addRow(t='',y=''){const tb=document.querySelector('#dataTable tbody');const n=tb.rows.length+1;const tr=document.createElement('tr');tr.innerHTML=`<td>${n}</td><td><input type="number" min="0" step="any" class="time" value="${t}" aria-label="Assessment day ${n}"></td><td><input type="number" min="0" step="any" class="severity" value="${y}" aria-label="Assessment severity ${n}"></td><td><button class="secondary" type="button" aria-label="Delete row" onclick="this.closest('tr').remove();renumber();resetResult()">Delete</button></td>`;tb.appendChild(tr);resetResult();}
+function renumber(){[...document.querySelectorAll('#dataTable tbody tr')].forEach((r,i)=>r.cells[0].textContent=i+1);}
+function clearRows(){resetResult();document.querySelector('#dataTable tbody').innerHTML='';addRow();addRow();}
+function loadExample(){resetResult();document.querySelector('#treatment').value='Example: Control replicate 1';document.querySelector('#crop').value='Maize';document.querySelector('#disease').value='Northern leaf blight (NLB)';document.querySelector('#unit').value='percent';document.querySelector('#dataTable tbody').innerHTML='';[[0,1.71],[7,11.10],[14,29.13],[21,50.97],[28,71.33]].forEach(r=>addRow(...r));}
+function showMessage(s){const el=document.getElementById('message');el.style.display='block';el.textContent=s;}
+function num(v){return v.trim()===''?NaN:Number(v);}
+function resetResult(){lastResult=null;document.getElementById('resultCard').style.display='none';document.getElementById('message').style.display='none';}
+function drawChart(rows){
+ const W=Math.max(280,Math.min(640,document.getElementById('chart').clientWidth||640)),H=300,L=36,R=22,T=24,B=40,t0=rows[0].t,t1=rows[rows.length-1].t;
+ const top=Math.max(10,Math.ceil(Math.max(...rows.map(r=>r.y))/10)*10);
+ const X=t=>L+(t-t0)/(t1-t0)*(W-L-R),Y=v=>T+(1-v/top)*(H-T-B);
+ let g='';
+ for(let i=0;i<=5;i++){const v=top*i/5;g+=`<line x1="${L}" x2="${W-R}" y1="${Y(v)}" y2="${Y(v)}" stroke="#d9e4dc"/><text x="${L-6}" y="${Y(v)+4}" text-anchor="end" font-size="11" fill="#617267">${v}</text>`;}
+ const pts=rows.map(r=>`${X(r.t)},${Y(r.y)}`).join(' ');
+ g+=`<polygon points="${X(t0)},${Y(0)} ${pts} ${X(t1)},${Y(0)}" fill="#236b45" fill-opacity=".14"/><polyline points="${pts}" fill="none" stroke="#236b45" stroke-width="2"/>`;
+ rows.forEach(r=>{g+=`<line x1="${X(r.t)}" x2="${X(r.t)}" y1="${Y(0)}" y2="${Y(r.y)}" stroke="#236b45" stroke-dasharray="3 3" opacity=".5"/><circle cx="${X(r.t)}" cy="${Y(r.y)}" r="4.5" fill="#236b45"><title>Day ${r.t}: ${r.y.toFixed(2)}%</title></circle><text x="${X(r.t)}" y="${H-22}" text-anchor="middle" font-size="11" fill="#617267">${r.t}</text>`;});
+ g+=`<text x="${(L+W-R)/2}" y="${H-5}" text-anchor="middle" font-size="12" fill="#617267">Day (shaded = AUDPC)</text>`;
+ rows.forEach((r,i)=>{if(rows.length<=8)g+=`<text x="${X(r.t)}" y="${Y(r.y)-9}" text-anchor="${i===0?'start':i===rows.length-1?'end':'middle'}" font-size="12" font-weight="700" fill="#203129">${+r.y.toFixed(1)}</text>`;});
+ document.getElementById('chart').setAttribute('viewBox',`0 0 ${W} ${H}`);
+ document.getElementById('chart').innerHTML=g;
+}
+const saved=new Map();
+function drawBars(){
+ const list=[...saved.values()],box=document.getElementById('bars');box.innerHTML='';
+ document.getElementById('compareCard').style.display=list.length?'block':'none';
+ const max=Math.max(...list.map(r=>r.total),1);
+ list.forEach(r=>{const d=document.createElement('div');d.style.margin='10px 0';
+  d.innerHTML=`<div style="display:flex;justify-content:space-between;gap:8px"><span></span><b>${r.total.toFixed(1)}</b></div><div style="background:#e7efe9;border-radius:4px"><div style="height:18px;border-radius:4px;background:#236b45;width:${r.total/max*100}%"></div></div>`;
+  d.querySelector('span').textContent=r.name;box.appendChild(d);});
+ document.getElementById('compareWarn').style.display=new Set(list.map(r=>r.group)).size>1?'block':'none';
+}
+function calculate(){
+ resetResult();
+ const rows=[...document.querySelectorAll('#dataTable tbody tr')].map(r=>({t:num(r.querySelector('.time').value),y:num(r.querySelector('.severity').value)}));
+ if(rows.length<2){showMessage('Enter at least two assessments.');return;}
+ if(rows.some(r=>!Number.isFinite(r.t)||!Number.isFinite(r.y)||r.t<0||r.y<0)){showMessage('Every day and severity field needs a number of 0 or more.');return;}
+ const factor=document.querySelector('#unit').value==='proportion'?100:1;
+ rows.forEach(r=>r.y*=factor);
+ if(rows.some(r=>r.y>100)){showMessage('Severity cannot exceed 100%. Check the selected unit.');return;}
+ rows.sort((a,b)=>a.t-b.t);
+ if(rows.some((r,i)=>i>0&&r.t===rows[i-1].t)){showMessage('Assessment days must be unique.');return;}
+ let total=0,body='';
+ for(let i=0;i<rows.length-1;i++){
+  const d=rows[i+1].t-rows[i].t, area=((rows[i].y+rows[i+1].y)/2)*d;total+=area;
+  body+=`<tr><td>${i+1}</td><td>${rows[i].t} → ${rows[i+1].t}</td><td>${rows[i].y.toFixed(1)} → ${rows[i+1].y.toFixed(1)}%</td><td>${area.toFixed(2)}</td></tr>`;
+ }
+ const duration=rows[rows.length-1].t-rows[0].t, standardized=total/duration;
+ document.getElementById('audpc').textContent=total.toFixed(2);
+ document.getElementById('saudpc').textContent=standardized.toFixed(2)+'%';
+ document.getElementById('duration').textContent=String(+duration.toFixed(2));
+ document.querySelector('#intervalTable tbody').innerHTML=body;
+ document.getElementById('interpretation').textContent=`${['crop','disease','treatment'].map(i=>document.getElementById(i).value.trim()).filter(Boolean).join(' · ')}: AUDPC ${total.toFixed(2)} %-days. This is the severity accumulated over ${duration} days. Compare with other plots only if the scoring method, period, and design are comparable.`;
+ document.getElementById('resultCard').style.display='block';
+ drawChart(rows);
+ {const v=i=>document.getElementById(i).value.trim(),name=v('treatment')||'Unnamed',group=[v('crop'),v('disease'),duration].join('|').toLowerCase();saved.set(name+'|'+group,{name,group,total});drawBars();}
+ document.getElementById('resultCard').scrollIntoView({behavior:'smooth'});
+ lastResult={crop:document.getElementById('crop').value,disease:document.getElementById('disease').value,treatment:document.getElementById('treatment').value,AUDPC:total.toFixed(2),sAUDPC_percent:standardized.toFixed(2),duration_days:duration};
+ showMessage('Calculation complete. Make sure the data come from a consistent scoring method.');
+}
+function downloadCSV(){if(!lastResult)return;const rows=[['Crop','Disease','Treatment','AUDPC_percent_days','sAUDPC_percent','Duration_days'],[lastResult.crop,lastResult.disease,lastResult.treatment,lastResult.AUDPC,lastResult.sAUDPC_percent,lastResult.duration_days]];const csv=rows.map(r=>r.map(v=>'"'+String(v).replaceAll('"','""')+'"').join(',')).join('\n');const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+csv],{type:'text/csv;charset=utf-8'}));a.download='AUDPC_results.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);}
+document.querySelector('main').addEventListener('input',resetResult);
+loadExample();
+</script></body></html>
