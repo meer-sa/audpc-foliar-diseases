@@ -1,0 +1,10 @@
+One-way ANOVA on AUDPC (simulated data, n = 3 replicates)
+F(3, 8) = 117.65, p = 5.9e-07
+
+Tukey HSD (adjusted p, alpha = 0.05):
+  K0 vs F1: p < 0.0001 (significant)
+  K0 vs F2: p < 0.0001 (significant)
+  K0 vs F3: p < 0.0001 (significant)
+  F1 vs F2: p = 0.0140 (significant)
+  F1 vs F3: p = 0.0014 (significant)
+  F2 vs F3: p = 0.2907 (not significant)
