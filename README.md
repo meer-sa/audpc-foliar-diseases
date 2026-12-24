@@ -2,9 +2,11 @@
 
 A browser-based AUDPC calculator for foliar diseases, with a worked example on northern leaf blight (NLB) in maize.
 
+## ▶ [Open the AUDPC calculator](https://meer-sa.github.io/audpc-foliar-diseases/)
+
 > The example dataset is **simulated** for method demonstration. It does not represent field trial results.
 
-![AUDPC of NLB by treatment](results/audpc_chart.png)
+![AUDPC of NLB by treatment](audpc_chart.png)
 
 ## Results (simulated example)
 | Treatment | AUDPC (%-days, mean ± SD) | sAUDPC (%) | Reduction vs control (%) |
@@ -25,8 +27,8 @@ One-way ANOVA: F(3, 8) = 117.65, p < 0.001. All pairs differ significantly (Tuke
 - sAUDPC = AUDPC / (t_n − t_1)
 
 ## Use
-- **Calculator:** open `index.html`. One plot or replicate per calculation.
-- **Excel:** `data/NLB_AUDPC_Example_Data.xlsx` (live formulas).
+- **Calculator:** open it [online](https://meer-sa.github.io/audpc-foliar-diseases/), or open `index.html` locally. One plot or replicate per calculation.
+- **Excel:** `NLB_AUDPC_Example_Data.xlsx` (live formulas).
 - **Python:** `pip install -r requirements.txt`, then `python audpc_analysis.py`.
 
 ## Limitations
